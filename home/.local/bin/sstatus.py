@@ -10,6 +10,8 @@ from pathlib import Path
 from statistics import median
 
 TIMEOUT = 4
+FAILURE_COLLAPSE = 10  # above this many failed jobs, group them by name and state
+FAILURE_GROUP_ROWS = 10
 RESET = "\033[0m"
 ANSI = {"cyan":"\033[1;36m", "green":"\033[1;32m", "yellow":"\033[1;33m",
         "red":"\033[1;31m", "dim":"\033[2m", "bold":"\033[1m",
@@ -235,6 +237,8 @@ def main() -> int:
     ap.add_argument("--user", help="show jobs and fair-share data for this user")
     ap.add_argument("-p", "--partition", help="restrict jobs and nodes to a partition")
     ap.add_argument("--no-color", action="store_true", help="disable ANSI colors")
+    ap.add_argument("--all-failures", action="store_true",
+                    help=f"list every failed job instead of collapsing when there are more than {FAILURE_COLLAPSE}")
     args = ap.parse_args()
     user = args.user or os.environ.get("USER") or getpass.getuser()
     color = sys.stdout.isatty() and not args.no_color and "NO_COLOR" not in os.environ
@@ -389,12 +393,29 @@ def main() -> int:
                 summary = " · ".join(f"{state.lower()} {count}" for state, count in sorted(by_state.items()))
                 noun = "job" if len(failures) == 1 else "jobs"
                 print(paint(f"  ! {len(failures)} {noun} did not complete successfully: {summary}", "red", color))
-                failure_job_width = min(32, max(15, *(len(record[1]) for record in failures)))
-                print(f"    {'JOB':<{failure_job_width}} {'STATE':<14} {'ELAPSED':<12} {'ENDED':<16} NAME")
-                for ended, job, name, partition, gpus, elapsed, state in failures:
-                    job_text = job if len(job) <= failure_job_width else job[:failure_job_width-1] + "…"
-                    print(f"    {job_text:<{failure_job_width}} {paint(state,'red',color):<23} "
-                          f"{elapsed:<12.12} {ended:%Y-%m-%d %H:%M}  {name}")
+                if len(failures) > FAILURE_COLLAPSE and not args.all_failures:
+                    failed_groups: dict[tuple[str, str], list[tuple]] = defaultdict(list)
+                    for record in failures:
+                        failed_groups[(record[2], record[-1])].append(record)
+                    ordered = sorted(failed_groups.items(),
+                                     key=lambda item: (-len(item[1]), -max(r[0] for r in item[1]).timestamp()))
+                    print(f"    {'JOB NAME':<32} {'STATE':<14} {'COUNT':>5}  {'LATEST JOB':<15} {'ENDED':<16}")
+                    for (name, state), records in ordered[:FAILURE_GROUP_ROWS]:
+                        latest = max(records, key=lambda r: r[0])
+                        print(f"    {name:<32.32} {paint(f'{state:<14}','red',color)} {len(records):>5}  "
+                              f"{latest[1]:<15.15} {latest[0]:%Y-%m-%d %H:%M}")
+                    hidden = len(ordered) - FAILURE_GROUP_ROWS
+                    note = f"collapsed {len(failures)} failed jobs into {len(ordered)} name/state groups"
+                    if hidden > 0:
+                        note += f" ({hidden} more not shown)"
+                    print(paint(f"    {note}; run with --all-failures to list every job", "dim", color))
+                else:
+                    failure_job_width = min(32, max(15, *(len(record[1]) for record in failures)))
+                    print(f"    {'JOB':<{failure_job_width}} {'STATE':<14} {'ELAPSED':<12} {'ENDED':<16} NAME")
+                    for ended, job, name, partition, gpus, elapsed, state in failures:
+                        job_text = job if len(job) <= failure_job_width else job[:failure_job_width-1] + "…"
+                        print(f"    {job_text:<{failure_job_width}} {paint(f'{state:<14}','red',color)} "
+                              f"{elapsed:<12.12} {ended:%Y-%m-%d %H:%M}  {name}")
 
     section("Fair-share", color)
     out, err = results["share"]
