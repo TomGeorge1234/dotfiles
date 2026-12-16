@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ssh ProxyCommand for `Host mila-dev`: finds the node the mila-dev job runs on
+# and connects to it through the login node. Usage (from ~/.ssh/config):
+#   ProxyCommand ~/.local/bin/mila-dev-proxy %p
+# It never submits a job: start one with `mila-job` (or `mila code`).
+set -euo pipefail
+
+port="${1:-22}"
+
+node="$(
+  ssh -n -o BatchMode=yes -o RequestTTY=no mila \
+    'squeue --me --name=mila-dev --states=RUNNING --noheader --format=%N' |
+    awk 'NF { print $1; exit }'
+)"
+
+if [[ -z "$node" ]]; then
+  echo "No running mila-dev job. Start one with: mila-job" >&2
+  exit 1
+fi
+
+[[ "$node" == *.* ]] || node="${node}.server.mila.quebec"
+
+# The *.server.mila.quebec rule in ~/.ssh/config jumps through the login node.
+exec ssh -o BatchMode=yes -o RequestTTY=no -W "localhost:${port}" "$node"
