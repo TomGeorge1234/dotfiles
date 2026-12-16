@@ -46,6 +46,9 @@ const repoName = (common) => {
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
 const FALLBACK = 60000;
+// The space on screen: often enough that its uncommitted-change dot follows edits
+// (a saved file wakes nothing else) at one `git status` per look.
+const ACTIVE_FALLBACK = 10000;
 // Places looked at together (two git runs each). All at once, a few hundred spaces
 // run out of the app's open files (256 when started from the Dock on macOS) or
 // past a machine core's 16 running execs, and those spaces wait for FALLBACK.
@@ -187,10 +190,14 @@ export class SpaceList {
       this.ready[m.name] = ready;
     }
     const active = window()?.active;
+    const shown = at[sp.find((s) => s.active)?.id];
     for (const [key, machine] of placeByKey) {
       if (returned.has(machine)) due.add(key);
-      if (active && (this.git[key] || this.unsure.has(key)) && !this.folded.has(machine)
-        && now - (this.checked[key] ?? 0) > FALLBACK) due.add(key);
+      // The space on screen is looked at while the window is visible, even behind
+      // another app (an agent or editor may be changing it); the rest only while active.
+      const onScreen = key === shown;
+      if ((active || onScreen) && (this.git[key] || this.unsure.has(key)) && !this.folded.has(machine)
+        && now - (this.checked[key] ?? 0) > (onScreen ? ACTIVE_FALLBACK : FALLBACK)) due.add(key);
     }
     return due;
   }
