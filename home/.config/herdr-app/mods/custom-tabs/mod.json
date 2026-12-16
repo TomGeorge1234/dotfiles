@@ -1,0 +1,15 @@
+{
+  "place": "none",
+  "title": "Sheet tabs",
+  "cloned_from": {
+    "name": "sheet-tabs",
+    "version": "0.1.21"
+  },
+  "palette": [
+    {
+      "title": "Git Graph",
+      "command": "custom-tabs.graph",
+      "words": "git log history branches commits"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "overlay": { "width": 1, "height": 1 },
+  "palette": [
+    {
+      "title": "New agent tab",
+      "command": "mod.open",
+      "args": { "name": "agent-tab" },
+      "group": "Tabs",
+      "words": "claude agent split shell terminal below"
+    }
+  ]
+}

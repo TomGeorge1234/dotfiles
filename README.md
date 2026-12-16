@@ -32,6 +32,12 @@ Then open a new terminal (or run `exec zsh`).
 | `home/.vimrc` | vim config |
 | `home/.gitconfig` | git config and aliases |
 | `home/.ssh/config` | SSH host config (keys are **not** tracked) |
+| `home/.config/herdr-app/` | Herdr: `custom` layout, grey themes, keys, settings and own mods (sidebar, tab bar, Git and Files panels with GitHub and Edit buttons, editor, `cmd-shift-t` agent tab) |
+| `home/.local/bin/mila-dev-proxy` | ssh helper behind `ssh mila-dev`: finds the persistent job's node |
+
+### Herdr
+
+`bootstrap.sh` installs Herdr on macOS (`brew install --cask herdr-app`) and links its config. **Quit Herdr before running it**: while open, Herdr recreates its default `keys.json` and `settings.json` the moment they're moved. Only your own files are tracked; Herdr's shipped layouts and mods, and its state (`shared.json`, `view.json`, `data/`, ...), stay local. Herdr edits `settings.json` itself (zoom, appearance), so expect small diffs there. New Herdr files you want to keep (a new mod, theme or layout) must be moved into `home/.config/herdr-app/` and restowed.
 
 See [docs/mila.md](docs/mila.md) for the Mila setup: the persistent `mila-dev` node, `mila code`, `mila-herdr` and how they fit together.
 
