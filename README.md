@@ -24,7 +24,9 @@ Then open a new terminal (or run `exec zsh`).
 
 | File | Purpose |
 | --- | --- |
-| `home/.zshrc` | zsh + oh-my-zsh config, NVM lazy-load, `mila` helpers |
+| `home/.zshrc` | shared zsh + oh-my-zsh config; loads one of the two files below by hostname |
+| `home/.config/zsh/laptop.zsh` | laptop only (macOS): NVM lazy-load, pipx path, `mila` helpers |
+| `home/.config/zsh/mila.zsh` | Mila nodes only (`login-*`, `cn-*`): Slurm aliases, bun completions |
 | `home/.zprofile` | login-shell environment |
 | `home/.tmux.conf` | tmux config |
 | `home/.vimrc` | vim config |
