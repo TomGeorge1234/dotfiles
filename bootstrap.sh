@@ -6,7 +6,8 @@
 #   1. install oh-my-zsh (unattended, without touching ~/.zshrc),
 #   2. pull the vendored zsh plugin submodules,
 #   3. install GNU stow,
-#   4. symlink everything in ./home into $HOME.
+#   4. install Herdr (macOS) and prepare its config folder,
+#   5. symlink everything in ./home into $HOME.
 #
 # Usage:
 #   git clone --recurse-submodules https://github.com/TomGeorge1234/dotfiles.git ~/.dotfiles
@@ -64,7 +65,34 @@ else
   exit 1
 fi
 
-# --- 4. stow the dotfiles -------------------------------------------------
+# --- 4. Herdr (macOS) -----------------------------------------------------
+# The app comes from Homebrew; its config (layout, themes, keys, settings,
+# mods) is in home/.config/herdr-app and stowed below.
+HERDR_DIR="$HOME/.config/herdr-app"
+if [[ "$OSTYPE" == darwin* ]]; then
+  if [[ -d /Applications/Herdr.app ]]; then
+    info "Herdr already installed."
+  elif command -v brew >/dev/null 2>&1; then
+    info "Installing Herdr via Homebrew..."
+    brew install --cask herdr-app
+  else
+    warn "Homebrew not found: install Herdr from https://herdr.dev, then re-run."
+  fi
+fi
+# Real folders first: otherwise stow links the whole of ~/.config/herdr-app
+# into this repo, and Herdr writes its own state (shipped mods, data) here.
+mkdir -p "$HERDR_DIR/layouts" "$HERDR_DIR/themes" "$HERDR_DIR/mods"
+# Herdr writes default keys.json/settings.json on first launch; stow won't
+# replace a real file, so keep any as .pre-dotfiles. Quit Herdr first: while
+# it runs it puts them back at once.
+for f in keys.json settings.json; do
+  if [[ -f "$HERDR_DIR/$f" && ! -L "$HERDR_DIR/$f" ]]; then
+    warn "Moving Herdr's default $f to $f.pre-dotfiles."
+    mv "$HERDR_DIR/$f" "$HERDR_DIR/$f.pre-dotfiles"
+  fi
+done
+
+# --- 5. stow the dotfiles -------------------------------------------------
 info "Stowing dotfiles into $HOME..."
 # --restow cleanly refreshes existing symlinks; remove conflicting real files first.
 stow --dir="$DOTFILES_DIR" --target="$HOME" --restow home

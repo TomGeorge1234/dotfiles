@@ -7,3 +7,7 @@ home/.ssh/*
 
 # matplotlib regenerates this cache; it's not config.
 home/.matplotlib/
+
+# Herdr writes these into every mod folder (editor type hints); not config.
+home/.config/herdr-app/mods/*/gpui-kit.d.ts
+home/.config/herdr-app/mods/*/jsconfig.json
