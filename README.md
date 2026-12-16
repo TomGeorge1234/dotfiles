@@ -33,6 +33,8 @@ Then open a new terminal (or run `exec zsh`).
 | `home/.gitconfig` | git config and aliases |
 | `home/.ssh/config` | SSH host config (keys are **not** tracked) |
 
+See [docs/mila.md](docs/mila.md) for the Mila setup: the persistent `mila-dev` node, `mila code`, `mila-herdr` and how they fit together.
+
 ### zsh plugins
 
 `zsh-autosuggestions` and `zsh-syntax-highlighting` aren't bundled with
