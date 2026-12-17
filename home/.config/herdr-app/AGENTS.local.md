@@ -17,6 +17,6 @@
 - **Mila spaces are purple:** `custom-tabs` and `custom-side` tint the tab
   bar, sidebar, badge, machine heading, active row and the space's square when
   the space's machine name starts with `mila` (`mila-dev`). `MILA_STYLE`
-  (`soft`, `strong`, `line`, `deep`, `chrome`; chosen: `chrome`) picks the look
+  (`soft`, `strong`, `line`, `deep`, `chrome`, `accent`; chosen: `accent`) picks the look
   and must match in custom-tabs/main.js and custom-side/spaces.js.
   See ~/.dotfiles/docs/mila.md.

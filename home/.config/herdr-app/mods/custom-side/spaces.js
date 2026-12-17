@@ -49,15 +49,17 @@ const repoName = (common) => {
 // Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
 // it the same in custom-tabs/main.js and custom-side/spaces.js.
 // bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
-// tint, row: the active space row in the sidebar.
+// tint, row: the active space row in the sidebar (null: the usual grey).
 const MILA_STYLES = {
   soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
   strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
   line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
   deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
   chrome: { color: "#8457d6", bar: "26", line: 0, side: "26", row: "40" },
+  // accent: no purple backgrounds, only the marks (square, icon, tab number, badge).
+  accent: { color: "#8457d6", bar: null, line: 0, side: null, row: null },
 };
-const MILA_STYLE = "chrome";
+const MILA_STYLE = "accent";
 export const MILA_LOOK = MILA_STYLES[MILA_STYLE];
 const MILA = MILA_LOOK.color;
 export const isMila = (machine) => /^mila/i.test(machine ?? "");
@@ -575,7 +577,7 @@ export class SpaceList {
       .flex_none()
       .justify_center()
       .rounded(7)
-      .when(on, (el) => el.bg(isMila(w.machine) ? MILA + MILA_LOOK.row : t.selected))
+      .when(on, (el) => el.bg(isMila(w.machine) && MILA_LOOK.row ? MILA + MILA_LOOK.row : t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -631,7 +633,7 @@ export class SpaceList {
       .rounded(6)
       .justify_center()
       .items_center()
-      .when(w.active, (el) => el.bg(isMila(w.machine) ? MILA + MILA_LOOK.row : t.selected))
+      .when(w.active, (el) => el.bg(isMila(w.machine) && MILA_LOOK.row ? MILA + MILA_LOOK.row : t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .on_mouse_down("right", () => this.menu(w))

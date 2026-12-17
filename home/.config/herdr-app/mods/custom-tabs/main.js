@@ -12,15 +12,17 @@ const TAB_HEIGHT = 35;
 // Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
 // it the same in custom-tabs/main.js and custom-side/spaces.js.
 // bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
-// tint, row: the active space row in the sidebar.
+// tint, row: the active space row in the sidebar (null: the usual grey).
 const MILA_STYLES = {
   soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
   strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
   line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
   deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
   chrome: { color: "#8457d6", bar: "26", line: 0, side: "26", row: "40" },
+  // accent: no purple backgrounds, only the marks (square, icon, tab number, badge).
+  accent: { color: "#8457d6", bar: null, line: 0, side: null, row: null },
 };
-const MILA_STYLE = "chrome";
+const MILA_STYLE = "accent";
 const MILA_LOOK = MILA_STYLES[MILA_STYLE];
 const MILA = MILA_LOOK.color;
 const isMila = machine => /^mila/i.test(machine ?? "");
@@ -515,7 +517,7 @@ export default class Tabs extends View {
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
         .when(remote && !compact, el => el.child(
           h_flex().id("remote-host-badge").h(22).px(8).mr(8).gap(6).rounded(6).items_center().flex_none()
-            .bg(mila ? MILA + "33" : t.raised).border(1).border_color(remoteColor).text_color(t.foreground).text_size(11.5).font_semibold()
+            .bg(t.raised).border(1).border_color(remoteColor).text_color(mila ? MILA : t.foreground).text_size(11.5).font_semibold()
             .tooltip(`Remote machine: ${space.machine}`)
             .child(div().size(7).rounded(4).bg(remoteColor).flex_none())
             .child(space.machine)
