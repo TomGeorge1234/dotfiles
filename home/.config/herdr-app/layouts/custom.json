@@ -42,10 +42,7 @@
             "content": {
               "pane": {
                 "gap": 4,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
+                "border": null,
                 "corners": {
                   "radii": [
                     11,
@@ -62,11 +59,7 @@
             "background": "background",
             "corners": null,
             "padding": 0,
-            "radius": 11,
-            "border": {
-              "width": 1,
-              "color": "border"
-            }
+            "radius": 11
           }
         },
         "8": {
@@ -81,10 +74,7 @@
             "content": {
               "pane": {
                 "gap": 8,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
+                "border": null,
                 "corners": {
                   "radii": [
                     11,
@@ -101,11 +91,7 @@
             "background": "background",
             "corners": null,
             "padding": 0,
-            "radius": 11,
-            "border": {
-              "width": 1,
-              "color": "border"
-            }
+            "radius": 11
           }
         },
         "12": {
@@ -120,10 +106,7 @@
             "content": {
               "pane": {
                 "gap": 12,
-                "border": {
-                  "width": 1,
-                  "color": "border"
-                },
+                "border": null,
                 "corners": {
                   "radii": [
                     11,
@@ -140,11 +123,7 @@
             "background": "background",
             "corners": null,
             "padding": 0,
-            "radius": 11,
-            "border": {
-              "width": 1,
-              "color": "border"
-            }
+            "radius": 11
           }
         }
       }
