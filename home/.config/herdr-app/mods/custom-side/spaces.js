@@ -45,10 +45,22 @@ const repoName = (common) => {
 };
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
-// Mila spaces get a purple tint (as in the tab bar): a machine whose Herdr name
-// starts with "mila" (mila-dev, ...).
-const MILA = "#8457d6";
-const isMila = (machine) => /^mila/i.test(machine ?? "");
+// Mila spaces get a purple look, a cue you're on the cluster: a machine whose
+// Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
+// it the same in custom-tabs/main.js and custom-side/spaces.js.
+// bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
+// tint, row: the active space row in the sidebar.
+const MILA_STYLES = {
+  soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
+  strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
+  line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
+  deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
+  chrome: { color: "#8457d6", bar: "26", line: 0, side: "26", row: "40" },
+};
+const MILA_STYLE = "chrome";
+export const MILA_LOOK = MILA_STYLES[MILA_STYLE];
+const MILA = MILA_LOOK.color;
+export const isMila = (machine) => /^mila/i.test(machine ?? "");
 const FALLBACK = 60000;
 // The space on screen: often enough that its uncommitted-change dot follows edits
 // (a saved file wakes nothing else) at one `git status` per look.
@@ -435,7 +447,8 @@ export class SpaceList {
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
     const draw = r => {
-      const fill = markFill(t, colors[r.w.id]);
+      // Mila spaces wear the Mila purple, whatever color the palette gave them.
+      const fill = isMila(r.w.machine) ? MILA : markFill(t, colors[r.w.id]);
       return collapsed ? this.compact(r, t, fill) : this.row(r, t, fill, fromIndex, sp);
     };
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
@@ -561,7 +574,7 @@ export class SpaceList {
       .flex_none()
       .justify_center()
       .rounded(7)
-      .when(on, (el) => el.bg(isMila(w.machine) ? MILA + "38" : t.selected))
+      .when(on, (el) => el.bg(isMila(w.machine) ? MILA + MILA_LOOK.row : t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -617,7 +630,7 @@ export class SpaceList {
       .rounded(6)
       .justify_center()
       .items_center()
-      .when(w.active, (el) => el.bg(isMila(w.machine) ? MILA + "38" : t.selected))
+      .when(w.active, (el) => el.bg(isMila(w.machine) ? MILA + MILA_LOOK.row : t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .on_mouse_down("right", () => this.menu(w))

@@ -8,9 +8,21 @@ import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarM
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
 
-// Mila spaces get a purple tint (tab bar, badge), a cue you're on the cluster.
-// A machine counts as Mila when its Herdr name starts with "mila" (mila-dev, ...).
-const MILA = "#8457d6";
+// Mila spaces get a purple look, a cue you're on the cluster: a machine whose
+// Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
+// it the same in custom-tabs/main.js and custom-side/spaces.js.
+// bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
+// tint, row: the active space row in the sidebar.
+const MILA_STYLES = {
+  soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
+  strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
+  line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
+  deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
+  chrome: { color: "#8457d6", bar: "26", line: 0, side: "26", row: "40" },
+};
+const MILA_STYLE = "chrome";
+const MILA_LOOK = MILA_STYLES[MILA_STYLE];
+const MILA = MILA_LOOK.color;
 const isMila = machine => /^mila/i.test(machine ?? "");
 
 function folderName(cwd, remote) {
@@ -474,7 +486,8 @@ export default class Tabs extends View {
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
     return h_flex().id("sheet-tab-row").relative().size_full().min_w(0).pl(left).pr(right)
-      .when(mila, el => el.bg(MILA + "2e"))
+      .when(mila && Boolean(MILA_LOOK.bar), el => el.bg(MILA + MILA_LOOK.bar))
+      .when(mila && MILA_LOOK.line > 0, el => el.border_b(MILA_LOOK.line).border_color(MILA))
       .on_size_change(({ width }, cx) => {
         if (width === this.rowWidth) return;
         this.rowWidth = width;
