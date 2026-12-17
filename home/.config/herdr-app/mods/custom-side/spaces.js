@@ -45,6 +45,27 @@ const repoName = (common) => {
 };
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
+// Mila spaces get a purple look, a cue you're on the cluster: a machine whose
+// Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
+// it the same in custom-tabs/main.js and custom-side/spaces.js.
+// bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
+// tint, row: the active space row in the sidebar (null: the usual grey),
+// theme: use the greys-mila themes on Mila spaces (purple chrome everywhere).
+const MILA_STYLES = {
+  soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
+  strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
+  line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
+  deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
+  // chrome: the whole frame (sidebar, tab bar, margins, corners) turns purple by
+  // switching to the greys-mila themes (custom-side does it), plus the accents.
+  chrome: { color: "#8457d6", bar: null, line: 0, side: null, row: "40", theme: true },
+  // accent: no purple backgrounds, only the marks (square, icon, tab number, badge).
+  accent: { color: "#8457d6", bar: null, line: 0, side: null, row: null },
+};
+const MILA_STYLE = "chrome";
+export const MILA_LOOK = MILA_STYLES[MILA_STYLE];
+const MILA = MILA_LOOK.color;
+export const isMila = (machine) => /^mila/i.test(machine ?? "");
 const FALLBACK = 60000;
 // The space on screen: often enough that its uncommitted-change dot follows edits
 // (a saved file wakes nothing else) at one `git status` per look.
@@ -431,7 +452,9 @@ export class SpaceList {
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
     const draw = r => {
-      const fill = markFill(t, colors[r.w.id]);
+      // Purple means Mila: Mila spaces wear the Mila purple and every other space is
+      // grey, whatever color the palette gave it.
+      const fill = isMila(r.w.machine) ? MILA : t.muted;
       return collapsed ? this.compact(r, t, fill) : this.row(r, t, fill, fromIndex, sp);
     };
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
@@ -459,7 +482,7 @@ export class SpaceList {
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
-      const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
+      const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none().when(isMila(m), (el) => el.text_color(MILA));
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
@@ -557,7 +580,7 @@ export class SpaceList {
       .flex_none()
       .justify_center()
       .rounded(7)
-      .when(on, (el) => el.bg(t.selected))
+      .when(on, (el) => el.bg(isMila(w.machine) && MILA_LOOK.row ? MILA + MILA_LOOK.row : t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -613,7 +636,7 @@ export class SpaceList {
       .rounded(6)
       .justify_center()
       .items_center()
-      .when(w.active, (el) => el.bg(t.selected))
+      .when(w.active, (el) => el.bg(isMila(w.machine) && MILA_LOOK.row ? MILA + MILA_LOOK.row : t.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => run("space.select", { id: w.id }))
       .on_mouse_down("right", () => this.menu(w))

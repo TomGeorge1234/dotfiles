@@ -21,7 +21,7 @@ async function setAppearance(next) {
 }
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
-import { SpaceList } from "./spaces.js";
+import { SpaceList, MILA_LOOK, isMila } from "./spaces.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -190,11 +190,27 @@ export default class SheetSide extends View {
     const width = node?.size?.px ?? DEFAULT_SIDEBAR_WIDTH;
     const narrow = !expanded(width);
     if (this.part === "top") rememberWidth(root, node);
-    switch (this.part) {
-      case "top": return this.top(t, narrow, window()?.platform === "macos", width);
-      case "foot": return this.footer(t, narrow);
-      case "agents": return this.agents ? this.agentList(t, narrow) : div().size_full();
-      default: return this.spaces ? this.spaceList(t, narrow, window()?.platform === "macos", width) : div().size_full();
+    // The chrome look: Mila spaces use the greys-mila themes (frame tinted purple,
+    // corners included), others the greys ones. A theme pick is a layout click
+    // (layouts/.state), so this writes nothing in dotfiles. Only on a change.
+    if (this.part === "top" && !checking()) {
+      const mila = Boolean(MILA_LOOK.theme) && isMila(spaces().find(s => s.active)?.machine);
+      if (mila !== this.milaTheme) {
+        this.milaTheme = mila;
+        run("app.theme", { name: mila ? "greys-mila-light" : "greys-light" });
+        run("app.theme", { name: mila ? "greys-mila" : "greys" });
+      }
     }
+    const view = (() => {
+      switch (this.part) {
+        case "top": return this.top(t, narrow, window()?.platform === "macos", width);
+        case "foot": return this.footer(t, narrow);
+        case "agents": return this.agents ? this.agentList(t, narrow) : div().size_full();
+        default: return this.spaces ? this.spaceList(t, narrow, window()?.platform === "macos", width) : div().size_full();
+      }
+    })();
+    // On a Mila space, the chosen look may tint the whole sidebar (each part).
+    const side = MILA_LOOK.side && isMila(spaces().find(s => s.active)?.machine);
+    return side ? view.bg(MILA_LOOK.color + MILA_LOOK.side) : view;
   }
 }

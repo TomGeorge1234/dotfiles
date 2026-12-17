@@ -23,3 +23,7 @@ code() {
   printf 'Open in VS Code: \e]8;;%s\e\\%s\e]8;;\e\\\n' "$url" "$target"
   printf '%s\n' "$url"
 }
+
+# Mila's umask (002) makes files git rewrites group-writable, and ssh refuses
+# a config others can write ("Bad owner or permissions"): keep it private.
+chmod go-w "$HOME/.dotfiles/home/.ssh/config" 2>/dev/null

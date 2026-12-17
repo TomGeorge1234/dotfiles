@@ -8,6 +8,28 @@ import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarM
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
 
+// Mila spaces get a purple look, a cue you're on the cluster: a machine whose
+// Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
+// it the same in custom-tabs/main.js and custom-side/spaces.js.
+// bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
+// tint, row: the active space row in the sidebar (null: the usual grey),
+// theme: use the greys-mila themes on Mila spaces (purple chrome everywhere).
+const MILA_STYLES = {
+  soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
+  strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
+  line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
+  deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
+  // chrome: the whole frame (sidebar, tab bar, margins, corners) turns purple by
+  // switching to the greys-mila themes (custom-side does it), plus the accents.
+  chrome: { color: "#8457d6", bar: null, line: 0, side: null, row: "40", theme: true },
+  // accent: no purple backgrounds, only the marks (square, icon, tab number, badge).
+  accent: { color: "#8457d6", bar: null, line: 0, side: null, row: null },
+};
+const MILA_STYLE = "chrome";
+const MILA_LOOK = MILA_STYLES[MILA_STYLE];
+const MILA = MILA_LOOK.color;
+const isMila = machine => /^mila/i.test(machine ?? "");
+
 function folderName(cwd, remote) {
   if (!cwd) return "";
   const trimmed = cwd.replace(/[\\/]+$/, "");
@@ -378,8 +400,10 @@ export default class Tabs extends View {
     const tabSurface = t.background?.endsWith("00") ? t.surface : t.background;
     const foot = side => svg(`mods/custom-tabs/foot-${side}.svg`).size(9).absolute().bottom(0).text_color(sheetColor ?? tabSurface);
     const remote = Boolean(space?.machine);
-    const activeBadgeBg = remote ? "#e07b39" : t.accent;
-    const activeBadgeFg = remote ? "#161616" : t.accent_foreground;
+    const mila = isMila(space?.machine);
+    const remoteColor = mila ? MILA : "#e07b39";
+    const activeBadgeBg = remote ? remoteColor : t.accent;
+    const activeBadgeFg = mila ? "#ffffff" : remote ? "#161616" : t.accent_foreground;
     const item = (c, i) => {
       const lead = leadPane(allPanes, c.id);
       const program = lead?.program;
@@ -467,6 +491,8 @@ export default class Tabs extends View {
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
     return h_flex().id("sheet-tab-row").relative().size_full().min_w(0).pl(left).pr(right)
+      .when(mila && Boolean(MILA_LOOK.bar), el => el.bg(MILA + MILA_LOOK.bar))
+      .when(mila && MILA_LOOK.line > 0, el => el.border_b(MILA_LOOK.line).border_color(MILA))
       .on_size_change(({ width }, cx) => {
         if (width === this.rowWidth) return;
         this.rowWidth = width;
@@ -494,9 +520,9 @@ export default class Tabs extends View {
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
         .when(remote && !compact, el => el.child(
           h_flex().id("remote-host-badge").h(22).px(8).mr(8).gap(6).rounded(6).items_center().flex_none()
-            .bg(t.raised).border(1).border_color("#e07b39").text_color(t.foreground).text_size(11.5).font_semibold()
+            .bg(t.raised).border(1).border_color(remoteColor).text_color(mila ? MILA : t.foreground).text_size(11.5).font_semibold()
             .tooltip(`Remote machine: ${space.machine}`)
-            .child(div().size(7).rounded(4).bg("#e07b39").flex_none())
+            .child(div().size(7).rounded(4).bg(remoteColor).flex_none())
             .child(space.machine)
         ))
         .when(panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))

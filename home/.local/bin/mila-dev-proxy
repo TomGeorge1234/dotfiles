@@ -21,4 +21,5 @@ fi
 [[ "$node" == *.* ]] || node="${node}.server.mila.quebec"
 
 # The *.server.mila.quebec rule in ~/.ssh/config jumps through the login node.
-exec ssh -o BatchMode=yes -o RequestTTY=no -W "localhost:${port}" "$node"
+# LogLevel=ERROR: no "Permanently added <node> to known hosts" each new node.
+exec ssh -o BatchMode=yes -o RequestTTY=no -o LogLevel=ERROR -W "localhost:${port}" "$node"
