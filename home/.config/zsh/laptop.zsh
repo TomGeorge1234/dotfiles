@@ -21,7 +21,7 @@ export PATH="$PATH:$HOME/Library/Python/3.9/bin"
 # mila-code, so one-off `mila code --alloc ...` jobs (which milatools names
 # mila-code) are never mistaken for it.
 MILA_DEV_NAME=mila-dev
-MILA_DEV_FLAGS=(-c 4 --mem=16G --time=2-00:00:00 --partition=main-cpu)
+MILA_DEV_FLAGS=(-c 4 --mem=16G --time=5-00:00:00 --partition=main-cpu)
 
 # Make sure the shared ssh connection to Mila works, logging in again (2FA) if
 # not. After sleep or a network change the connection can look alive while the
@@ -53,9 +53,11 @@ mila-job() {
     state="PENDING $jobid"
   fi
 
+  local said=
   while [[ "$state" != RUNNING* ]]; do
     [[ -n "$state" ]] || { echo "The $MILA_DEV_NAME job disappeared from the queue." >&2; return 1; }
-    echo "Waiting for the $MILA_DEV_NAME job to start (${state%% *})... Ctrl+C to stop waiting."
+    # Say what it's waiting for once (and again only if the state changes).
+    [[ "$said" == "${state%% *}" ]] || { said="${state%% *}"; echo "Waiting for the $MILA_DEV_NAME job to start ($said)... Ctrl+C to stop waiting."; }
     sleep 5
     state="$(ssh -n mila "$query" | sort -r | head -n 1)"
   done
