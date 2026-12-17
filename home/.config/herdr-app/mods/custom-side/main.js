@@ -1,6 +1,6 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { agents, appHome, checking, keys, layout, openOverlay, props, readTextFile, run, spaces, theme, updates, window, writeTextFile } from "herdr";
+import { agents, appHome, checking, exec, keys, layout, openOverlay, props, readTextFile, run, spaces, theme, updates, window, writeTextFile } from "herdr";
 
 // Appearance toggle: System -> Light -> Dark, saved as settings.json's "appearance" (absent = follow the system).
 const APPEARANCE = { system: ["Light", "light", "sun"], light: ["Dark", "dark", "moon"], dark: ["System", null, "system"] };
@@ -15,6 +15,9 @@ async function setAppearance(next) {
   const data = JSON.parse(text ?? "{}");
   if (next) data.appearance = next; else delete data.appearance;
   await writeTextFile(path, JSON.stringify(data, null, 2) + "\n", text);
+  // settings.json is a symlink into ~/.dotfiles: the write lands there, so Herdr's watcher on
+  // its own folder never sees it. Bumping the link's own mtime makes Herdr reload settings.
+  await exec("touch", ["-h", path]).catch(e => console.log("appearance touch:", e));
 }
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
