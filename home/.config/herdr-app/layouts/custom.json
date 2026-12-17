@@ -21,6 +21,10 @@
           "label": "4"
         },
         {
+          "value": "6",
+          "label": "6"
+        },
+        {
           "value": "8",
           "label": "8"
         },
@@ -42,6 +46,38 @@
             "content": {
               "pane": {
                 "gap": 4,
+                "border": null,
+                "corners": {
+                  "radii": [
+                    11,
+                    11,
+                    11,
+                    11
+                  ],
+                  "outside": "chrome"
+                }
+              }
+            }
+          },
+          "panel": {
+            "background": "background",
+            "corners": null,
+            "padding": 0,
+            "radius": 11
+          }
+        },
+        "6": {
+          "sheet": {
+            "background": "chrome",
+            "corners": null,
+            "gap": 6,
+            "divider": null
+          },
+          "main": {
+            "background": "chrome",
+            "content": {
+              "pane": {
+                "gap": 6,
                 "border": null,
                 "corners": {
                   "radii": [
@@ -354,10 +390,6 @@
                         {
                           "id": "graph",
                           "type": "column",
-                          "divider": {
-                            "width": 1,
-                            "color": "border"
-                          },
                           "children": [
                             {
                               "id": "git-changes",
@@ -367,11 +399,13 @@
                               },
                               "min": 80,
                               "content": {
-                                "mod": "changes",
+                                "mod": "my-changes",
                                 "props": {
                                   "bare": true
                                 }
-                              }
+                              },
+                              "radius": 11,
+                              "background": "background"
                             },
                             {
                               "id": "git-graph",
@@ -381,10 +415,18 @@
                               },
                               "min": 80,
                               "content": {
-                                "mod": "my-git-graph"
-                              }
+                                "mod": "my-git-graph",
+                                "props": {
+                                  "bare": true,
+                                  "radius": 11
+                                }
+                              },
+                              "radius": 11,
+                              "background": "background"
                             }
-                          ]
+                          ],
+                          "gap": 6,
+                          "background": "chrome"
                         }
                       ],
                       "active": "files"
