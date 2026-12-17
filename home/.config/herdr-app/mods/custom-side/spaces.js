@@ -49,17 +49,20 @@ const repoName = (common) => {
 // Herdr name starts with "mila" (mila-dev, ...). MILA_STYLE picks the look; keep
 // it the same in custom-tabs/main.js and custom-side/spaces.js.
 // bar: tab bar tint (alpha hex), line: px line under the tab bar, side: sidebar
-// tint, row: the active space row in the sidebar (null: the usual grey).
+// tint, row: the active space row in the sidebar (null: the usual grey),
+// theme: use the greys-mila themes on Mila spaces (purple chrome everywhere).
 const MILA_STYLES = {
   soft:   { color: "#8457d6", bar: "2e", line: 0, side: null, row: "38" },
   strong: { color: "#8457d6", bar: "5c", line: 0, side: "1f", row: "55" },
   line:   { color: "#8457d6", bar: null, line: 3, side: null, row: "38" },
   deep:   { color: "#5b2a86", bar: "47", line: 0, side: "1a", row: "4d" },
-  chrome: { color: "#8457d6", bar: "26", line: 0, side: "26", row: "40" },
+  // chrome: the whole frame (sidebar, tab bar, margins, corners) turns purple by
+  // switching to the greys-mila themes (custom-side does it), plus the accents.
+  chrome: { color: "#8457d6", bar: null, line: 0, side: null, row: "40", theme: true },
   // accent: no purple backgrounds, only the marks (square, icon, tab number, badge).
   accent: { color: "#8457d6", bar: null, line: 0, side: null, row: null },
 };
-const MILA_STYLE = "accent";
+const MILA_STYLE = "chrome";
 export const MILA_LOOK = MILA_STYLES[MILA_STYLE];
 const MILA = MILA_LOOK.color;
 export const isMila = (machine) => /^mila/i.test(machine ?? "");

@@ -17,6 +17,13 @@
 - **Mila spaces are purple:** `custom-tabs` and `custom-side` tint the tab
   bar, sidebar, badge, machine heading, active row and the space's square when
   the space's machine name starts with `mila` (`mila-dev`). `MILA_STYLE`
-  (`soft`, `strong`, `line`, `deep`, `chrome`, `accent`; chosen: `accent`) picks the look
+  (`soft`, `strong`, `line`, `deep`, `chrome`, `accent`; chosen: `chrome`) picks the look
   and must match in custom-tabs/main.js and custom-side/spaces.js.
   See ~/.dotfiles/docs/mila.md.
+  The `chrome` look switches the theme: on a Mila space custom-side runs
+  `app.theme` to `greys-mila-light` / `greys-mila` (the grey themes with a
+  purple-tinted `chrome`), and back to `greys-light` / `greys` elsewhere. That's
+  what tints the layout's own spacers and the area outside rounded corners,
+  which mods can't paint. Theme picks are layout clicks (`layouts/.state/`),
+  so settings.json stays untouched. If you change greys(-light).json, change
+  the -mila copies too.
