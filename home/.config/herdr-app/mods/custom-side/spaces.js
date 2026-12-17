@@ -447,8 +447,9 @@ export class SpaceList {
     const rows = this.ordered(sp, ms);
     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
     const draw = r => {
-      // Mila spaces wear the Mila purple, whatever color the palette gave them.
-      const fill = isMila(r.w.machine) ? MILA : markFill(t, colors[r.w.id]);
+      // Purple means Mila: Mila spaces wear the Mila purple and every other space is
+      // grey, whatever color the palette gave it.
+      const fill = isMila(r.w.machine) ? MILA : t.muted;
       return collapsed ? this.compact(r, t, fill) : this.row(r, t, fill, fromIndex, sp);
     };
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
