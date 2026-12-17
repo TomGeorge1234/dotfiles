@@ -60,16 +60,13 @@
           },
           "panel": {
             "background": "background",
-            "corners": {
-              "radii": [
-                11,
-                11,
-                11,
-                11
-              ],
-              "outside": "chrome"
-            },
-            "padding": 0
+            "corners": null,
+            "padding": 0,
+            "radius": 11,
+            "border": {
+              "width": 1,
+              "color": "border"
+            }
           }
         },
         "8": {
@@ -102,16 +99,13 @@
           },
           "panel": {
             "background": "background",
-            "corners": {
-              "radii": [
-                11,
-                11,
-                11,
-                11
-              ],
-              "outside": "chrome"
-            },
-            "padding": 0
+            "corners": null,
+            "padding": 0,
+            "radius": 11,
+            "border": {
+              "width": 1,
+              "color": "border"
+            }
           }
         },
         "12": {
@@ -144,16 +138,13 @@
           },
           "panel": {
             "background": "background",
-            "corners": {
-              "radii": [
-                11,
-                11,
-                11,
-                11
-              ],
-              "outside": "chrome"
-            },
-            "padding": 0
+            "corners": null,
+            "padding": 0,
+            "radius": 11,
+            "border": {
+              "width": 1,
+              "color": "border"
+            }
           }
         }
       }
