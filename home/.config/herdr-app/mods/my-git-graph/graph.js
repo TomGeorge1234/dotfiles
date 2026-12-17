@@ -665,8 +665,11 @@ export class Graph {
     // drops the same rows down over the graph to switch to another.
     const repo = ws && this.opened ? ws.repos.find((r) => r.path === this.opened) : null;
     const settingsShown = this.state === "workspace" || (this.state === "norepo" && !this.skipped);
-    return h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-      .when(!repo, (e) => e.child(div().text_size(13).font_semibold().child(ws ? "Manygit" : "Git")))
+    // bare (in the side panel): a slim header like Changes', no line beneath, with the
+    // branch scope and Remotes as icons here instead of a toolbar row of their own.
+    const bare = props()?.bare === true;
+    return h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center().when(!bare, (e) => e.border_b(1).border_color(t.border))
+      .when(!repo, (e) => e.child(div().when(bare, (d) => d.text_size(12.5).font_medium()).when(!bare, (d) => d.text_size(13).font_semibold()).child(ws ? "Manygit" : "Git")))
       .when(Boolean(repo), (e) => e
         .child(h_flex().id("graph-back").tooltip("Back to repositories").accessibility_label("Back to repositories").h(24).pl(2).pr(6).gap(3).flex_none().items_center().rounded(6).cursor_pointer()
           .hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.back(cx))
@@ -682,6 +685,12 @@ export class Graph {
       .when(Boolean(available()), (e) => e.child(h_flex().id("graph-update").tooltip("View graph update").accessibility_label("View graph update").h(24).px(7).gap(5).flex_none().items_center().rounded(6).text_size(11.5)
         .cursor_pointer().text_color(t.accent).hover((s) => s.bg(t.hover)).on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(() => openUpdate()).child(div().size(6).rounded(3).bg(t.accent)).child("Update Graph")))
+      .when(bare && ready, (e) => e
+        .child(this.iconButton("graph-scope", this.all ? "graph" : "branch",
+          this.all ? "Showing all branches (click: current branch only)" : "Showing the current branch (click: all branches)",
+          null, false, (_e, cx) => this.setScope(!this.all, cx), t))
+        .child(this.iconButton("graph-remotes", "cloud", this.remotes ? "Remote branches shown (click to hide)" : "Remote branches hidden (click to show)",
+          null, this.remotes, (_e, cx) => this.setRemotes(cx), t)))
       .when(ready && this.remoteNames?.length > 0, (e) => e.child(this.iconButton("graph-fetch", "fetch", "Fetch from remote", this.fetching ? "Fetching…" : null, false, (_e, cx) => this.fetch(cx), t)))
       .when(this.state === "workspace", (e) => {
         const run = this.fetchAll?.root === ws.root ? this.fetchAll : null;
@@ -938,7 +947,13 @@ export class Graph {
     const setting = `${depthSetting()} ${tagsShown()}`;
     if (setting !== this.seenSetting) { const first = this.seenSetting === undefined; this.seenSetting = setting; if (!first && !this.opened) this.refresh(cx); }
     const t = theme(), mono = settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
-    return v_flex().id("git-graph").size_full().min_h(0).rounded(paneFrame(layout())?.radius ?? 0).overflow_hidden().bg(t.background).border_1().border_color(t.border)
+    // bare (as Files and Changes): no frame of its own; the layout's panel draws the edge.
+    // props.radius matches the panel's rounding where this sits at its bottom (only
+    // the bottom corners show: above it is the panel's own background).
+    const bare = props()?.bare === true;
+    return v_flex().id("git-graph").size_full().min_h(0).overflow_hidden().bg(t.background)
+      .when(bare, (e) => e.rounded(Number(props()?.radius) || 0))
+      .when(!bare, (e) => e.rounded(paneFrame(layout())?.radius ?? 0).border_1().border_color(t.border))
       .text_color(t.foreground).text_size(12.5).track_focus(this.handle)
       .on_mouse_move((e, cx) => this.moveDrag(e, cx))
       .on_mouse_up("left", (_e, cx) => this.endDrag(cx))
@@ -960,7 +975,7 @@ export class Graph {
       .child(this.header(t))
       .when(this.state === "workspace", (e) => e.child(this.workspaceList(t)))
       .when(Boolean(this.picking && this.workspace && this.opened), (e) => e.child(this.picker(t)))
-      .when(ready, (e) => e.child(this.toolbar(t)).child(this.columns(t, this.graphWidth())).child(this.list(t, mono))
+      .when(ready, (e) => e.when(props()?.bare !== true, (el) => el.child(this.toolbar(t))).child(this.columns(t, this.graphWidth())).child(this.list(t, mono))
         .when(Boolean(this.selected), (el) => el.child(this.detailsPane(t, mono))))
       .when(!ready && this.state !== "workspace", (e) => e.child(this.empty(t)));
   }

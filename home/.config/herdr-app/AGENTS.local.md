@@ -4,7 +4,12 @@
   into ~/.config/herdr-app by stow: `layouts/custom.json`, the `greys`,
   `greys-light` and `catppuccin-macchiato` themes, `keys.json`,
   `settings.json` and the mods `agent-tab`, `custom-side`, `custom-tabs`,
-  `editor-links`, `file-editor`, `my-files`, `my-git-graph`, `usage`.
+  `editor-links`, `file-editor`, `my-changes` (Changes with staging: Staged /
+  Changes sections, stage, unstage, two-click discard, staged-only commit;
+  side-by-side diff when the card is 700px+ wide; per-chunk Stage / Revert / Unstage
+  via `git apply`; the diff is a plain scroll list because v_virtual_list rows can't
+  hold buttons),
+  `my-files`, `my-git-graph`, `usage`.
   Edits there are dotfiles changes: commit them on a branch.
 - **Hot reload doesn't see edits through the links.** macOS reports the change
   under ~/.dotfiles, not the watched path. After editing a linked mod, layout or
