@@ -8,6 +8,11 @@ import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarM
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
 
+// Mila spaces get a purple tint (tab bar, badge), a cue you're on the cluster.
+// A machine counts as Mila when its Herdr name starts with "mila" (mila-dev, ...).
+const MILA = "#8457d6";
+const isMila = machine => /^mila/i.test(machine ?? "");
+
 function folderName(cwd, remote) {
   if (!cwd) return "";
   const trimmed = cwd.replace(/[\\/]+$/, "");
@@ -378,8 +383,10 @@ export default class Tabs extends View {
     const tabSurface = t.background?.endsWith("00") ? t.surface : t.background;
     const foot = side => svg(`mods/custom-tabs/foot-${side}.svg`).size(9).absolute().bottom(0).text_color(sheetColor ?? tabSurface);
     const remote = Boolean(space?.machine);
-    const activeBadgeBg = remote ? "#e07b39" : t.accent;
-    const activeBadgeFg = remote ? "#161616" : t.accent_foreground;
+    const mila = isMila(space?.machine);
+    const remoteColor = mila ? MILA : "#e07b39";
+    const activeBadgeBg = remote ? remoteColor : t.accent;
+    const activeBadgeFg = mila ? "#ffffff" : remote ? "#161616" : t.accent_foreground;
     const item = (c, i) => {
       const lead = leadPane(allPanes, c.id);
       const program = lead?.program;
@@ -467,6 +474,7 @@ export default class Tabs extends View {
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
     return h_flex().id("sheet-tab-row").relative().size_full().min_w(0).pl(left).pr(right)
+      .when(mila, el => el.bg(MILA + "2e"))
       .on_size_change(({ width }, cx) => {
         if (width === this.rowWidth) return;
         this.rowWidth = width;
@@ -494,9 +502,9 @@ export default class Tabs extends View {
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
         .when(remote && !compact, el => el.child(
           h_flex().id("remote-host-badge").h(22).px(8).mr(8).gap(6).rounded(6).items_center().flex_none()
-            .bg(t.raised).border(1).border_color("#e07b39").text_color(t.foreground).text_size(11.5).font_semibold()
+            .bg(mila ? MILA + "33" : t.raised).border(1).border_color(remoteColor).text_color(t.foreground).text_size(11.5).font_semibold()
             .tooltip(`Remote machine: ${space.machine}`)
-            .child(div().size(7).rounded(4).bg("#e07b39").flex_none())
+            .child(div().size(7).rounded(4).bg(remoteColor).flex_none())
             .child(space.machine)
         ))
         .when(panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))

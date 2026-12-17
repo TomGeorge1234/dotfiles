@@ -1,0 +1,19 @@
+# Notes on this Herdr setup (for agents)
+
+- **This config lives in ~/.dotfiles** (`home/.config/herdr-app/`), linked
+  into ~/.config/herdr-app by stow: `layouts/custom.json`, the `greys`,
+  `greys-light` and `catppuccin-macchiato` themes, `keys.json`,
+  `settings.json` and the mods `agent-tab`, `custom-side`, `custom-tabs`,
+  `editor-links`, `file-editor`, `my-files`, `my-git-graph`, `usage`.
+  Edits there are dotfiles changes: commit them on a branch.
+- **Hot reload doesn't see edits through the links.** macOS reports the change
+  under ~/.dotfiles, not the watched path. After editing a linked mod, layout or
+  theme, touch the link itself so Herdr reloads it:
+  `touch -h ~/.config/herdr-app/mods/<mod>` (or `.../layouts/custom.json`,
+  `.../themes/<name>.json`).
+- **A new mod, theme or layout** made in ~/.config/herdr-app only stays on this
+  machine. To keep it, move it into the dotfiles folder and run
+  `stow --restow home` from ~/.dotfiles.
+- **Mila spaces are purple:** `custom-tabs` and `custom-side` tint the tab
+  bar, badge, machine heading and active space row with `MILA` when the
+  space's machine name starts with `mila` (`mila-dev`). See ~/.dotfiles/docs/mila.md.
