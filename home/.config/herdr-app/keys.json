@@ -58,7 +58,8 @@
     "ctrl-7": "space.select:7",
     "ctrl-8": "space.select:8",
     "ctrl-9": "space.select:9",
-    "cmd-shift-t": "mod.open:agent-tab"
+    "cmd-shift-t": "mod.open:agent-tab",
+    "ctrl-shift-`": "mod.open:shell-below"
   },
   "terminal": {
     "cmd-f": "terminal.search",

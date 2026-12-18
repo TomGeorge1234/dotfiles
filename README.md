@@ -32,7 +32,7 @@ Then open a new terminal (or run `exec zsh`).
 | `home/.vimrc` | vim config |
 | `home/.gitconfig` | git config and aliases |
 | `home/.ssh/config` | SSH host config (keys are **not** tracked) |
-| `home/.config/herdr-app/` | Herdr: `custom` layout, grey themes, keys, settings and own mods (sidebar, tab bar, Git and Files panels with GitHub and Edit buttons, editor, `cmd-shift-t` agent tab) |
+| `home/.config/herdr-app/` | Herdr: `custom` layout, grey themes, keys, settings and own mods (sidebar, tab bar, Git and Files panels with GitHub and Edit buttons, editor, `cmd-shift-t` agent tab, ``ctrl-shift-` `` shell below the agent) |
 | `home/.claude/` | Claude Code: `settings.json` and the status line (`statusline.sh`: model, folder, git branch, context used); needs `jq` |
 | `home/.local/bin/mila-dev-proxy` | ssh helper behind `ssh mila-dev`: finds the persistent job's node |
 

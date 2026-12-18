@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "overlay": { "width": 1, "height": 1 },
+  "palette": [
+    {
+      "title": "New shell",
+      "command": "mod.open",
+      "args": { "name": "shell-below" },
+      "group": "Tabs",
+      "words": "terminal shell split below agent vscode"
+    }
+  ]
+}
