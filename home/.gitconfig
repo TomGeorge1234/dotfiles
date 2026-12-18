@@ -15,3 +15,5 @@
 	autoSetupRemote = true
 [alias]
 	clean-merged = !git branch --merged main | grep -vE \"^\\*|^\\s*(main|master)\\s*$\" | xargs -r git branch -d
+[credential]
+	helper = store
