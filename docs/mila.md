@@ -32,6 +32,7 @@ comes from that, so here they are by kind.
 | `mila-job` | **laptop command** | `laptop.zsh` | Makes sure the `mila-dev` job is running: submits it if not, waits until it starts. Runs `mila-login` first. |
 | `mila code <path>` | **laptop command** | `laptop.zsh` (wraps milatools' `mila code`) | VS Code on the `mila-dev` node: runs `mila-job`, then opens VS Code on that job. Add `--alloc …` for a separate one-off job instead (a GPU). |
 | `mila-herdr` | **laptop command** | `laptop.zsh` | The daily one: `mila-job`, reconnect Herdr to the node, show your Mila space. |
+| `mila-herdr --gpu` | **laptop command** | `laptop.zsh` | The same for a GPU node: job, ssh host and Herdr machine all called `mila-gpu`. See [A GPU node](#a-gpu-node-mila-gpu). |
 | `code [path]` | **node command** | `home/.config/zsh/mila.zsh` | Typed on the node in a Herdr terminal: prints a link that opens that folder in VS Code on your laptop. |
 | `mila-code` | **milatools' job name** | Mila's queue | What milatools calls the one-off jobs `mila code --alloc …` starts. You never type it; it's why the dev job is called `mila-dev` instead, so the two are never mixed up. |
 
@@ -75,6 +76,29 @@ picks the conversation up again: Claude Code keeps its history in `~/.claude`
 in your Mila home, which every node sees.
 
 To end the job yourself: `ssh mila 'scancel --me --name=mila-dev'`.
+
+## A GPU node: mila-gpu
+
+```sh
+mila-herdr --gpu    # in any Herdr terminal on the laptop
+```
+
+Like `mila-herdr`, for a second job, `mila-gpu`, with a GPU
+(`MILA_GPU_FLAGS` in `laptop.zsh`: 1 GPU, 4 CPUs, 32 GB, `main`). Its node is
+`ssh mila-gpu` and a Herdr machine of the same name, which the first run adds.
+It's for agents that work on a GPU for hours; `mila-dev` stays the everyday node.
+
+- **It ends at night**: at the next 1am, but at least 6 hours after you ask.
+  Started at noon it ends at 1am; at 8pm, 2am; at midnight, 6am. Started
+  between 1am and 7am it runs to 1am the next night. A new job asks for that
+  much time; once it starts, its limit is shortened so the queue wait doesn't
+  push the end later. Running it again while the job runs changes nothing.
+- **Its own Herdr core session** (`gpu`): Herdr's core keeps its state in
+  `~/.local/state/herdr-core/<session>/` in the home folder every node shares,
+  so a second node on the default session would collide with `mila-dev`'s.
+- When it ends its agents stop, as on `mila-dev`; `claude --continue` picks
+  the conversation up again. End it early:
+  `ssh mila 'scancel --me --name=mila-gpu'`.
 
 ## When something fails
 

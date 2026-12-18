@@ -36,58 +36,123 @@ mila-login() {
   ssh -O check mila 2>/dev/null || ssh mila true
 }
 
-# Make sure the mila-dev job is running: submit it if there is none, then wait
-# until it starts. Sets MILA_DEV_JOB and MILA_DEV_NODE for the caller.
-mila-job() {
-  local state
-  local query="squeue --me --name=$MILA_DEV_NAME --states=RUNNING,PENDING --noheader --format='%T %i %N'"
+# The GPU node, mila-gpu: a second job and Herdr machine, like mila-dev but with
+# a GPU, made by `mila-herdr --gpu`. It ends at the next 1am, but at least
+# 6 hours after it's asked for (see mila-gpu-until). Its Herdr core runs as
+# session "gpu", so it doesn't share mila-dev's state in the home folder every
+# node sees.
+MILA_GPU_NAME=mila-gpu
+MILA_GPU_FLAGS=(--gres=gpu:1 -c 4 --mem=32G --partition=main)
 
+# Make sure a job is running: submit it if there is none, then wait until it
+# starts. Usage: mila-job-named NAME [sbatch flags...]. Sets MILA_JOB, MILA_NODE
+# and MILA_JOB_NEW (1 if this call submitted it) for the caller.
+mila-job-named() {
+  local name="$1" state; shift
+  local query="squeue --me --name=$name --states=RUNNING,PENDING --noheader --format='%T %i %N'"
+
+  MILA_JOB_NEW=0
   mila-login || return 1
   # RUNNING sorts before PENDING in reverse order, so a running job wins.
   state="$(ssh -n mila "$query" | sort -r | head -n 1)"
   if [[ -z "$state" ]]; then
     local jobid
-    jobid="$(ssh -n mila "cd \$SCRATCH && sbatch --parsable ${(j: :)${(q)MILA_DEV_FLAGS[@]}} --job-name=$MILA_DEV_NAME --wrap 'srun sleep infinity'")" || return 1
+    jobid="$(ssh -n mila "cd \$SCRATCH && sbatch --parsable ${(j: :)${(q)@}} --job-name=$name --wrap 'srun sleep infinity'")" || return 1
     [[ "$jobid" == <-> ]] || { echo "Job submission failed: $jobid" >&2; return 1; }
-    echo "Submitted $MILA_DEV_NAME job $jobid (${MILA_DEV_FLAGS[*]})."
+    echo "Submitted $name job $jobid ($*)."
     state="PENDING $jobid"
+    MILA_JOB_NEW=1
   fi
 
   local said=
   while [[ "$state" != RUNNING* ]]; do
-    [[ -n "$state" ]] || { echo "The $MILA_DEV_NAME job disappeared from the queue." >&2; return 1; }
+    [[ -n "$state" ]] || { echo "The $name job disappeared from the queue." >&2; return 1; }
     # Say what it's waiting for once (and again only if the state changes).
-    [[ "$said" == "${state%% *}" ]] || { said="${state%% *}"; echo "Waiting for the $MILA_DEV_NAME job to start ($said)... Ctrl+C to stop waiting."; }
+    [[ "$said" == "${state%% *}" ]] || { said="${state%% *}"; echo "Waiting for the $name job to start ($said)... Ctrl+C to stop waiting."; }
     sleep 5
     state="$(ssh -n mila "$query" | sort -r | head -n 1)"
   done
-  MILA_DEV_JOB="${${(s: :)state}[2]}"
-  MILA_DEV_NODE="${${(s: :)state}[3]}"
-  echo "$MILA_DEV_NAME job $MILA_DEV_JOB is running on $MILA_DEV_NODE."
+  MILA_JOB="${${(s: :)state}[2]}"
+  MILA_NODE="${${(s: :)state}[3]}"
+  echo "$name job $MILA_JOB is running on $MILA_NODE."
 }
 
-# Herdr on the mila-dev node: make sure the job runs, reconnect Herdr to the
-# node, and show a space there (the first one on mila-dev, or a new one named
-# after the argument, default "mila"). Run it from any terminal on the laptop.
-# Once per laptop beforehand: `mila-job`, then `hc machine add mila-dev`.
-mila-herdr() {
-  local name="${1:-mila}" state space
+# Make sure the mila-dev job is running. Sets MILA_DEV_JOB and MILA_DEV_NODE.
+mila-job() {
+  mila-job-named "$MILA_DEV_NAME" "${MILA_DEV_FLAGS[@]}" || return 1
+  MILA_DEV_JOB="$MILA_JOB"
+  MILA_DEV_NODE="$MILA_NODE"
+}
 
-  mila-job || return 1
-  state="$(hc machine ls --json | jq -r --arg m "$MILA_DEV_NAME" '.machines[] | select(.name == $m) | .state')"
+# Point Herdr at a Mila machine whose job runs: add it the first time (with
+# its own core session), log in again if it needs one, and show a space there
+# (the first one on it, or a new one named SPACE).
+# Usage: mila-herdr-machine MACHINE SESSION SPACE
+mila-herdr-machine() {
+  local machine="$1" session="$2" name="$3" state space
+
+  state="$(hc machine ls --json | jq -r --arg m "$machine" '.machines[] | select(.name == $m) | .state')"
   if [[ -z "$state" ]]; then
-    echo "Herdr doesn't know $MILA_DEV_NAME yet. Once per laptop: hc machine add $MILA_DEV_NAME" >&2
-    return 1
+    echo "Adding $machine to Herdr (core session \"$session\")."
+    hc machine add "$machine" --name "$machine" --session "$session" || return 1
+  elif [[ "$state" != connected ]]; then
+    echo "Herdr's connection to $machine is $state; reconnecting."
+    hc machine login "$machine" || return 1
   fi
-  if [[ "$state" != connected ]]; then
-    echo "Herdr's connection to $MILA_DEV_NAME is $state; reconnecting."
-    hc machine login "$MILA_DEV_NAME" || return 1
-  fi
-  space="$(herdr-app ls | jq -r --arg m "$MILA_DEV_NAME" '[.spaces[] | select(.machine == $m)][0].id // empty')"
+  space="$(herdr-app ls | jq -r --arg m "$machine" '[.spaces[] | select(.machine == $m)][0].id // empty')"
   if [[ -n "$space" ]]; then
     herdr-app do space.select --id "$space" >/dev/null
   else
-    herdr-app do space.new --machine "$MILA_DEV_NAME" --name "$name" >/dev/null
+    herdr-app do space.new --machine "$machine" --name "$name" >/dev/null
+  fi
+}
+
+# Herdr on a Mila node: make sure the job runs, reconnect Herdr to the node,
+# and show a space there. Run it from any terminal on the laptop.
+#   mila-herdr [space]         the mila-dev node (default space name "mila")
+#   mila-herdr --gpu [space]   the mila-gpu node (default space name "gpu")
+# Once per laptop beforehand: `mila-job`, then `hc machine add mila-dev`
+# (mila-gpu is added the first time `--gpu` runs).
+mila-herdr() {
+  if [[ "$1" == --gpu ]]; then
+    shift
+    mila-gpu-job || return 1
+    mila-herdr-machine "$MILA_GPU_NAME" gpu "${1:-gpu}"
+    return
+  fi
+  mila-job || return 1
+  mila-herdr-machine "$MILA_DEV_NAME" default "${1:-mila}"
+}
+
+# When the GPU job should end: the next 1am, but at least 6 hours from now.
+# So started at noon it ends at 1am; at 11pm or midnight, 6 hours later; at
+# 2am, the next night's 1am. Prints epoch seconds.
+mila-gpu-until() {
+  local now day t
+  now="$(date +%s)"
+  day="$(date +%Y-%m-%d)"
+  t="$(date -j -f '%Y-%m-%d %H:%M:%S' "$day 01:00:00" +%s)"
+  (( t <= now )) && t="$(date -j -v+1d -f '%Y-%m-%d %H:%M:%S' "$day 01:00:00" +%s)"
+  (( t < now + 6 * 3600 )) && t=$(( now + 6 * 3600 ))
+  echo "$t"
+}
+
+# Make sure the mila-gpu job is running (MILA_GPU_FLAGS). A new job asks for
+# time until mila-gpu-until; once it starts, its limit is cut so it still ends
+# then (the queue wait would otherwise push the end later). A job already
+# running is left as it is. End it early: ssh mila 'scancel --me --name=mila-gpu'
+mila-gpu-job() {
+  local until mins
+  until="$(mila-gpu-until)"
+  mins=$(( (until - $(date +%s) + 59) / 60 ))
+  mila-job-named "$MILA_GPU_NAME" "${MILA_GPU_FLAGS[@]}" --time="$mins" || return 1
+  (( MILA_JOB_NEW )) || return 0
+  # It started moments ago (the wait polls every 5 s): a minute covers that.
+  mins=$(( (until - $(date +%s) + 59) / 60 + 1 ))
+  if ssh -n mila "scontrol update JobId=$MILA_JOB TimeLimit=$mins"; then
+    echo "It ends at $(date -r "$until" '+%a %H:%M')."
+  else
+    echo "Couldn't shorten its time limit; it ends up to the queue wait after $(date -r "$until" '+%a %H:%M')." >&2
   fi
 }
 

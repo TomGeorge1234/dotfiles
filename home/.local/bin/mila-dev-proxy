@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# ssh ProxyCommand for `Host mila-dev`: finds the node the mila-dev job runs on
-# and connects to it through the login node. Usage (from ~/.ssh/config):
-#   ProxyCommand ~/.local/bin/mila-dev-proxy %p
-# It never submits a job: start one with `mila-job` (or `mila code`).
+# ssh ProxyCommand for `Host mila-dev` (and `mila-gpu`): finds the node a job
+# runs on and connects to it through the login node. Usage (from ~/.ssh/config):
+#   ProxyCommand ~/.local/bin/mila-dev-proxy %p [job name, default mila-dev]
+# It never submits a job: start one with `mila-job` / `mila-herdr --gpu`.
 set -euo pipefail
 
 port="${1:-22}"
+job="${2:-mila-dev}"
 
 node="$(
   ssh -n -o BatchMode=yes -o RequestTTY=no mila \
-    'squeue --me --name=mila-dev --states=RUNNING --noheader --format=%N' |
+    "squeue --me --name=$job --states=RUNNING --noheader --format=%N" |
     awk 'NF { print $1; exit }'
 )"
 
 if [[ -z "$node" ]]; then
-  echo "No running mila-dev job. Start one with: mila-job" >&2
+  echo "No running $job job. Start one with: mila-herdr$([[ "$job" == mila-gpu ]] && echo " --gpu")" >&2
   exit 1
 fi
 

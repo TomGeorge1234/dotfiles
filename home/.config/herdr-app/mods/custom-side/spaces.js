@@ -256,9 +256,9 @@ export class SpaceList {
   }
 
   // A remote machine's status dot is its connect button: grey, click to connect, in a
-  // tab on this computer so a password or 2FA can be typed (Mila: `mila-herdr`,
-  // which also starts the job if it ended; else `hc machine login`). Green is
-  // status only: Herdr has no lasting disconnect.
+  // tab on this computer so a password or 2FA can be typed. Mila: `mila-herdr`
+  // (`mila-herdr --gpu` for mila-gpu), which also starts the job if it ended;
+  // else `hc machine login`. Green is status only: Herdr has no lasting disconnect.
   connectDot(m, machine, connected, t) {
     const dot = div().size(6).rounded(3).bg(connected ? t.ansi2 : t.dim);
     if (connected) return h_flex().id(`machine-dot-${m}`).size(14).flex_none().items_center().justify_center().tooltip("Connected").child(dot);
@@ -273,7 +273,7 @@ export class SpaceList {
   // Connect in a tab of a space on this computer, so prompts can be answered. On
   // success the shell exits and its tab goes; on failure it stays to read.
   connect(m) {
-    const line = isMila(m) ? "mila-herdr" : `hc machine login ${m}`;
+    const line = m === "mila-gpu" ? "mila-herdr --gpu" : isMila(m) ? "mila-herdr" : `hc machine login ${m}`;
     const argv = ["zsh", "-ic", `${line} || { echo; echo "Connecting to ${m} failed (above)."; exec zsh; }`];
     const local = spaces().find(s => !s.machine);
     if (local) run("tab.new", { space: local.id, name: `connect ${m}`, argv });
