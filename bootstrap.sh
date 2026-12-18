@@ -95,13 +95,15 @@ done
 # --- Claude Code -----------------------------------------------------------
 # Only settings.json and statusline.sh are tracked. ~/.claude must be a real
 # folder, or stow would link all of it here and Claude would write its
-# credentials and history into this repo. An existing settings.json is kept as
-# .pre-dotfiles.
+# credentials and history into this repo. Existing real files are kept as
+# .pre-dotfiles, since stow won't replace them.
 mkdir -p "$HOME/.claude"
-if [[ -f "$HOME/.claude/settings.json" && ! -L "$HOME/.claude/settings.json" ]]; then
-  warn "Moving Claude's settings.json to settings.json.pre-dotfiles."
-  mv "$HOME/.claude/settings.json" "$HOME/.claude/settings.json.pre-dotfiles"
-fi
+for f in settings.json statusline.sh; do
+  if [[ -f "$HOME/.claude/$f" && ! -L "$HOME/.claude/$f" ]]; then
+    warn "Moving Claude's $f to $f.pre-dotfiles."
+    mv "$HOME/.claude/$f" "$HOME/.claude/$f.pre-dotfiles"
+  fi
+done
 
 # --- 5. stow the dotfiles -------------------------------------------------
 info "Stowing dotfiles into $HOME..."
