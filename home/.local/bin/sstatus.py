@@ -246,7 +246,9 @@ def main() -> int:
     commands = {
         "share": ["sshare", "-u", user, "-n", "-P", "-o", "Account,User,NormShares,EffectvUsage,FairShare"],
         # Kept separate because some sites allow a user's association but hide peers.
-        "peers": ["sshare", "-a", "-n", "-P", "-o", "Account,User,NormShares,EffectvUsage,FairShare"],
+        # LevelFS on an account's own row (empty User) is the account's standing
+        # among its siblings: what decides priority between groups on Alliance clusters.
+        "peers": ["sshare", "-a", "-n", "-P", "-o", "Account,User,NormShares,EffectvUsage,FairShare,LevelFS"],
         "nodes": ["scontrol", "show", "nodes", "-o"],
         # Use the site's own availability monitor for the cluster-wide idle
         # counts; Slurm node totals alone include GPUs that may be reserved.
@@ -424,8 +426,13 @@ def main() -> int:
         rows = [x[:5] for line in out.splitlines()
                 if len(x := [p.strip() for p in line.rstrip("|").split("|")]) >= 5 and x[1] == user]
         peers_out, peers_err = results["peers"]
-        associations = [x[:5] for line in peers_out.splitlines()
-                        if len(x := [p.strip() for p in line.rstrip("|").split("|")]) >= 5]
+        associations = []; account_levelfs = {}
+        for line in peers_out.splitlines():
+            x = [p.strip() for p in line.split("|")]
+            if len(x) < 5: continue
+            associations.append(x[:5])
+            if x[0] and not x[1] and len(x) >= 6 and x[5]:
+                account_levelfs[x[0]] = x[5]
         if rows:
             print(f"  {'ACCOUNT':<20} {'YOUR SCORE':>10}  {'RANK':<22} {'ACCOUNT MEDIAN':>14} {'USE/SHARE':>10}")
             for account, _, shares, usage, score in rows:
@@ -458,6 +465,16 @@ def main() -> int:
                 if comparison is not None:
                     relation = "above" if comparison >= 0 else "below"
                     print(paint(f"  Your score is {abs(comparison):.0f}% {relation} the median for {account} · higher score is better", "dim", color))
+                if account in account_levelfs:
+                    try:
+                        levelfs = float(account_levelfs[account])
+                        level_text = "∞" if levelfs == float("inf") else f"{levelfs:.2f}"
+                        level_style = "green" if levelfs >= 1 else "yellow" if levelfs >= .5 else "red"
+                        print(f"  {paint('Account standing', 'dim', color)} {account} LevelFS "
+                              f"{paint(level_text, level_style, color)}"
+                              + paint(" · above 1 means the account uses less than its share", "dim", color))
+                    except ValueError:
+                        pass
         else: print(paint("  ◌ no user association returned", "dim", color))
         if peers_err:
             print(paint("  Peer data is hidden or unavailable; showing your raw association only.", "dim", color))
@@ -467,7 +484,9 @@ def main() -> int:
     avail_out, avail_err = results["availability"]
     availability = []
     if avail_err:
-        print(paint("  Unreserved GPU availability (savail): unavailable", "dim", color))
+        # savail is Mila's own tool: elsewhere, fall back to scontrol quietly.
+        if shutil.which("savail"):
+            print(paint("  Unreserved GPU availability (savail): unavailable", "dim", color))
     else:
         for line in avail_out.splitlines():
             match = re.match(r"^\s*(\S+)\s+(\d+)\s*/\s*(\d+)\s*$", line)
@@ -478,6 +497,9 @@ def main() -> int:
     if err: errors.append(err); print(paint("  ◌ unavailable", "dim", color))
     else:
         configured=allocated=gpu_nodes=unavailable=0
+        # Per GPU model, from schedulable nodes only (not down, drained,
+        # reserved or in maintenance): the fallback where savail is missing.
+        by_model: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # [free, total]
         for line in out.splitlines():
             parts=re.search(r"Partitions=(\S+)", line)
             if args.partition and (not parts or args.partition not in parts.group(1).split(",")): continue
@@ -487,6 +509,26 @@ def main() -> int:
             node_allocated=gpu_count(alloc.group(1)) if alloc else 0
             node_unavailable=count if state and re.search(r"DOWN|DRAIN|FAIL|MAINT", state.group(1)) else 0
             gpu_nodes+=1; configured+=count; allocated+=node_allocated; unavailable+=node_unavailable
+            gres=re.search(r"\bGres=\S*?gpu:([^:(,\s]+):\d+", line)
+            model=gres.group(1) if gres else "gpu"
+            schedulable = bool(state and re.match(r"(IDLE|MIXED|ALLOCATED|COMPLETING)", state.group(1))
+                               and not re.search(r"DOWN|DRAIN|FAIL|MAINT|RESERVED|NOT_RESPONDING|INVALID",
+                                                 state.group(1)))
+            if schedulable:
+                by_model[model][0] += max(0, count - node_allocated)
+                by_model[model][1] += count
+        if not availability and by_model:
+            free_total = sum(free for free, _ in by_model.values())
+            usable_total = sum(total for _, total in by_model.values())
+            free_pct = 100 * free_total / usable_total if usable_total else 0
+            free_style = "red" if free_pct < 10 else "yellow" if free_pct < 30 else "green"
+            print(f"  {paint(bar(free_total, usable_total), free_style, color)}  {free_total}/{usable_total} "
+                  f"free GPUs on schedulable nodes (scontrol) · {free_pct:.0f}%")
+            print("  " + "  ".join(
+                paint(f"{model} {free}/{total}", "dim", color) if free == 0 else f"{model} {free}/{total}"
+                for model, (free, total) in sorted(by_model.items())))
+            print(paint(f"  {configured} GPUs configured · {configured - sum(t for _, t in by_model.values())} "
+                        "on down, drained or reserved nodes", "dim", color))
         if availability:
             idle_total = sum(idle for _, idle, _ in availability)
             tracked_total = sum(total for _, _, total in availability)
