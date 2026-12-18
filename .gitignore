@@ -11,3 +11,9 @@ home/.matplotlib/
 # Herdr writes these into every mod folder (editor type hints); not config.
 home/.config/herdr-app/mods/*/gpui-kit.d.ts
 home/.config/herdr-app/mods/*/jsconfig.json
+
+# Claude Code: track only the settings and status line, never credentials,
+# history or project state.
+home/.claude/*
+!home/.claude/settings.json
+!home/.claude/statusline.sh
