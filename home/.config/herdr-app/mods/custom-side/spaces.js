@@ -255,6 +255,31 @@ export class SpaceList {
     return machine?.state === "unreachable" && /^a different core answers there \("[^"]+"\)$/.test(machine.why ?? "");
   }
 
+  // A remote machine's status dot is its connect button: grey, click to connect, in a
+  // tab on this computer so a password or 2FA can be typed (Mila: `mila-herdr`,
+  // which also starts the job if it ended; else `hc machine login`). Green is
+  // status only: Herdr has no lasting disconnect.
+  connectDot(m, machine, connected, t) {
+    const dot = div().size(6).rounded(3).bg(connected ? t.ansi2 : t.dim);
+    if (connected) return h_flex().id(`machine-dot-${m}`).size(14).flex_none().items_center().justify_center().tooltip("Connected").child(dot);
+    return h_flex().id(`machine-dot-${m}`).size(14).flex_none().items_center().justify_center().rounded(4)
+      .tooltip(`${(machine?.state ?? "asleep").replace(/_/g, " ")} · click to connect`)
+      .cursor_pointer().hover(s => s.bg(t.hover))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => { cx.stop_propagation(); this.connect(m); })
+      .child(dot);
+  }
+
+  // Connect in a tab of a space on this computer, so prompts can be answered. On
+  // success the shell exits and its tab goes; on failure it stays to read.
+  connect(m) {
+    const line = isMila(m) ? "mila-herdr" : `hc machine login ${m}`;
+    const argv = ["zsh", "-ic", `${line} || { echo; echo "Connecting to ${m} failed (above)."; exec zsh; }`];
+    const local = spaces().find(s => !s.machine);
+    if (local) run("tab.new", { space: local.id, name: `connect ${m}`, argv });
+    else run("space.new", { machine: "", tab: `connect ${m}`, argv });
+  }
+
   reconnect(machine, cx) {
     const name = machine.name;
     if (this.reconnecting[name]?.busy) return;
@@ -509,7 +534,7 @@ export class SpaceList {
               .child(repair?.busy ? "Connecting…" : "Connect"))))
           .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
-          .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
+          .child(m ? this.connectDot(m, machine, connected, t) : div().size(6).rounded(3).flex_none().bg(t.ansi2))
           .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
