@@ -92,6 +92,19 @@ for f in keys.json settings.json; do
   fi
 done
 
+# --- Claude Code -----------------------------------------------------------
+# Only settings.json and statusline.sh are tracked. ~/.claude must be a real
+# folder, or stow would link all of it here and Claude would write its
+# credentials and history into this repo. Existing real files are kept as
+# .pre-dotfiles, since stow won't replace them.
+mkdir -p "$HOME/.claude"
+for f in settings.json statusline.sh; do
+  if [[ -f "$HOME/.claude/$f" && ! -L "$HOME/.claude/$f" ]]; then
+    warn "Moving Claude's $f to $f.pre-dotfiles."
+    mv "$HOME/.claude/$f" "$HOME/.claude/$f.pre-dotfiles"
+  fi
+done
+
 # --- 5. stow the dotfiles -------------------------------------------------
 info "Stowing dotfiles into $HOME..."
 # --restow cleanly refreshes existing symlinks; remove conflicting real files first.
