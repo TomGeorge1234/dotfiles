@@ -57,6 +57,9 @@ const key = () => JSON.stringify(location());
 const under = (root, path) => `${root.endsWith("/") ? root : root + "/"}${path}`;
 const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", toml: "yaml", jsonc: "json", svelte: "html", vue: "html" };
 const PER_FOLDER = 500, TOTAL = 5000;
+// Files the text preview can't show but file-editor renders (its preview.js format()):
+// clicking one opens it in the editor pane instead.
+const RENDERED = /\.(pdf|png|jpe?g|gif|webp|bmp|ico|icns|tiff?|hei[cf]|avif|docx?|rtf|odt|pptx?|odp|xlsx?|ods)$/i;
 
 async function directory(path, on) {
   const windowsDirectory = async () => {
@@ -243,10 +246,10 @@ export default class Files extends View {
 
   // Edit: open the previewed file in the file-editor mod, beside the active tab's
   // focused pane (or in the editor already open there), as a terminal link does.
-  edit() {
+  edit(file = this.file) {
     const space = spaces().find((s) => s.active), tab = space?.tabs?.find((tb) => tb.active)?.id;
-    if (!tab || !this.root || !this.file) return;
-    const path = `${this.root.replace(/[\\/]+$/, "")}/${this.file}`;
+    if (!tab || !this.root || !file) return;
+    const path = `${this.root.replace(/[\\/]+$/, "")}/${file}`;
     const here = panes().filter((p) => p.tab === tab);
     const editor = here.find((p) => p.mod === "file-editor");
     const beside = here.find((p) => p.focused) ?? here[0];
@@ -311,7 +314,7 @@ export default class Files extends View {
       if (out.length >= TOTAL) break;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name, open = this.folders.has(path), mark = this.marks[under(this.root, path)];
       out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
-        .on_click((_e, cx) => entry.dir ? this.toggle(path, cx) : this.show(path, cx))
+        .on_click((_e, cx) => entry.dir ? this.toggle(path, cx) : RENDERED.test(entry.name) ? this.edit(path) : this.show(path, cx))
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.openRowMenu(path, entry.name); })
         .child(entry.dir ? svg(`mods/my-files/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none())
         .child(svg(`mods/my-files/${entry.dir ? "folder" : "file"}.svg`).size(14).flex_none().text_color(t.muted))
