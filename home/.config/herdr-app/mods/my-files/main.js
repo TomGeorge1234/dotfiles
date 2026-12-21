@@ -1,7 +1,7 @@
 // A lazy file browser for the focused pane's folder, with bounded read-only previews.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, run, setShared } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, run, setShared, openOverlay, closeOverlay, notify } from "herdr";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -83,8 +83,18 @@ async function directory(path, on) {
   return out;
 }
 
+// The right-click menu on a row: this mod opened again as a popup with props { rowMenu }.
+const MENU = [["path", "Copy Path"], ["relative", "Copy Relative Path"], ["name", "Copy Name"]];
+
 export default class Files extends View {
   init(_props, cx) {
+    const menu = props()?.rowMenu;
+    if (menu) {
+      this.menu = menu; this.menuAt = 0;
+      this.handle = cx.focus_handle();
+      this.handle.focus();
+      return;
+    }
     this.saved = new Map();
     this.entries = new Map(); this.folders = new Set(); this.pending = new Set(); this.marks = {};
     this.refresh(cx);
@@ -265,6 +275,36 @@ export default class Files extends View {
     });
   }
 
+  openRowMenu(path, name) {
+    if (!this.root) return;
+    openOverlay({ mod: "my-files", kind: "popup", at: "pointer", width: 200, height: MENU.length * 28 + 10,
+      props: { rowMenu: { path: `${this.root.replace(/[\\/]+$/, "")}/${path}`, relative: path, name } } });
+  }
+
+  renderRowMenu() {
+    const t = theme(), menu = this.menu;
+    const choose = (which, cx) => {
+      const text = menu[which];
+      cx.write_to_clipboard(text);
+      closeOverlay(props().overlay);
+      notify({ title: `Copied ${which === "path" ? "path" : which === "relative" ? "relative path" : "name"}`, body: text });
+    };
+    return v_flex().id("files-row-menu").w_full().p(5).bg(t.popover).text_size(12.5).text_color(t.foreground).track_focus(this.handle)
+      .on_key_down((e, cx) => {
+        if (e.key === "enter") choose(MENU[this.menuAt][0], cx);
+        else if (e.key === "escape") closeOverlay(props().overlay);
+        else if (e.key === "up" || e.key === "down") this.menuAt = (this.menuAt + (e.key === "up" ? -1 : 1) + MENU.length) % MENU.length;
+        else return;
+        cx.stop_propagation();
+        cx.notify();
+      })
+      .children(MENU.map(([which, label], i) => h_flex().id(`files-menu-${which}`).h(28).px(9).items_center().rounded(5).cursor_pointer()
+        .when(i === this.menuAt, el => el.bg(t.selected))
+        .hover(s => s.bg(t.hover))
+        .on_click((_e, cx) => choose(which, cx))
+        .child(label)));
+  }
+
   rows(prefix, depth, out, t) {
     if (out.length >= TOTAL || depth > 40) return out;
     for (const entry of this.entries.get(prefix) ?? []) {
@@ -272,6 +312,7 @@ export default class Files extends View {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name, open = this.folders.has(path), mark = this.marks[under(this.root, path)];
       out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => entry.dir ? this.toggle(path, cx) : this.show(path, cx))
+        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.openRowMenu(path, entry.name); })
         .child(entry.dir ? svg(`mods/my-files/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none())
         .child(svg(`mods/my-files/${entry.dir ? "folder" : "file"}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().min_w(0).truncate().child(entry.name))
@@ -282,6 +323,7 @@ export default class Files extends View {
   }
 
   render(cx) {
+    if (this.menu) return this.renderRowMenu();
     if (key() !== this.context?.key) this.refresh(cx);
     else this.refreshIfDue(cx);
     const t = theme();
