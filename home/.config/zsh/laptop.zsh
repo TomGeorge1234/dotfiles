@@ -89,9 +89,18 @@ mila-job() {
 # (the first one on it, or a new one named SPACE).
 # Usage: mila-herdr-machine MACHINE SESSION SPACE
 mila-herdr-machine() {
-  local machine="$1" session="$2" name="$3" state space
+  local machine="$1" session="$2" name="$3" state why space
 
   state="$(hc machine ls --json | jq -r --arg m "$machine" '.machines[] | select(.name == $m) | .state')"
+  why="$(hc machine ls --json | jq -r --arg m "$machine" '.machines[] | select(.name == $m) | .why // empty')"
+  # A resubmitted job can land on another node, whose core Herdr doesn't know
+  # ("a different core answers there"); `login` can't fix that, so forget the
+  # old machine (its node's terminals ended with its job) and add it again.
+  if [[ "$why" == *"different core"* ]]; then
+    echo "$machine is on a new node; re-adding it to Herdr."
+    hc machine rm "$machine" || return 1
+    state=
+  fi
   if [[ -z "$state" ]]; then
     echo "Adding $machine to Herdr (core session \"$session\")."
     hc machine add "$machine" --name "$machine" --session "$session" || return 1
